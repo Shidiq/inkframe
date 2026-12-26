@@ -1,0 +1,9 @@
+{
+	"id": "inkframe",
+	"name": "InkFrame",
+	"version": "0.6.2",
+	"minAppVersion": "1.7.2",
+	"description": "Kanvas stylus untuk menulis tangan di antara paragraf catatan.",
+	"author": "Shidiq Nur Hidayat",
+	"isDesktopOnly": false
+}

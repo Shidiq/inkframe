@@ -1,0 +1,70 @@
+import { type App, type Editor, type MarkdownFileInfo, Notice, type TFile, getLinkpath } from 'obsidian';
+import { INK_SUFFIX, embedLinkAt, isInkPath, timestamp } from './core/embed-link';
+import { encodeInkSvg } from './core/ink-svg';
+import { type Scene, newInfiniteScene, newScene } from './core/scene';
+import { FilePicker } from './file-picker';
+import type InkFramePlugin from './main';
+import { STRINGS } from './strings';
+
+export function registerCommands(plugin: InkFramePlugin): void {
+	const { app } = plugin;
+	const insertNew = async (scene: Scene, editor: Editor, context: MarkdownFileInfo) => {
+		try {
+			const file = await createDrawing(app, context.file?.path ?? '', scene);
+			insertEmbed(app, editor, context, file);
+			await plugin.openDrawing(file);
+		} catch (error) {
+			console.error('InkFrame', error);
+			new Notice(STRINGS.createFailed);
+		}
+	};
+	plugin.addCommand({
+		id: 'insert-new-drawing',
+		name: STRINGS.commands.insertNew,
+		editorCallback: (editor, context) => insertNew(newScene(), editor, context),
+	});
+	plugin.addCommand({
+		id: 'insert-new-canvas',
+		name: STRINGS.commands.insertCanvas,
+		editorCallback: (editor, context) => insertNew(newInfiniteScene(), editor, context),
+	});
+	plugin.addCommand({
+		id: 'insert-existing-drawing',
+		name: STRINGS.commands.insertExisting,
+		editorCallback: (editor, context) => {
+			new FilePicker(app, {
+				placeholder: STRINGS.chooseDrawing,
+				accepts: (file) => isInkPath(file.path),
+				label: (file) => file.path.slice(0, -INK_SUFFIX.length),
+				choose: (file) => insertEmbed(app, editor, context, file),
+			}).open();
+		},
+	});
+	plugin.addCommand({
+		id: 'edit-drawing-at-cursor',
+		name: STRINGS.commands.editAtCursor,
+		editorCheckCallback: (checking, editor, context) => {
+			const { line, ch } = editor.getCursor();
+			const link = embedLinkAt(editor.getLine(line), ch);
+			const file = link && app.metadataCache.getFirstLinkpathDest(getLinkpath(link), context.file?.path ?? '');
+			if (!file) return false;
+			if (!checking) void plugin.openDrawing(file);
+			return true;
+		},
+	});
+}
+
+async function createDrawing(app: App, notePath: string, scene: Scene): Promise<TFile> {
+	const name = `${STRINGS.drawingName} ${timestamp(new Date())}${INK_SUFFIX}`;
+	const available = await app.fileManager.getAvailablePathForAttachment(name, notePath);
+	// Obsidian only knows the last extension: a taken name comes back as "nama.ink 1.svg".
+	const path = available.replace(/\.ink( \d+)\.svg$/, `$1${INK_SUFFIX}`);
+	return app.vault.create(path, await encodeInkSvg(scene));
+}
+
+function insertEmbed(app: App, editor: Editor, context: MarkdownFileInfo, file: TFile): void {
+	const link = `!${app.fileManager.generateMarkdownLink(file, context.file?.path ?? '')}`;
+	const cursor = editor.getCursor('to');
+	editor.replaceRange(link, cursor);
+	editor.setCursor({ line: cursor.line, ch: cursor.ch + link.length });
+}

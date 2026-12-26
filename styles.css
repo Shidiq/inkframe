@@ -1,0 +1,344 @@
+/* Editor */
+
+.inkframe-view.view-content {
+	--inkframe-button: 44px;
+	--inkframe-gutter: calc(var(--inkframe-button) + var(--size-4-4));
+	position: relative;
+	padding: 0;
+	overflow: hidden;
+	background: var(--background-secondary);
+}
+
+.inkframe-surface {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+/* The toolbar gets its own strip at the side, so it never covers the start of a line. */
+.inkframe-toolbar-left .inkframe-surface {
+	left: var(--inkframe-gutter);
+}
+
+.inkframe-toolbar-right .inkframe-surface {
+	right: var(--inkframe-gutter);
+}
+
+.inkframe-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	cursor: crosshair;
+}
+
+/* Receives a pasted image. */
+
+.inkframe-paste {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	opacity: 0;
+}
+
+/* Text while it is typed. Its place, size and colours come from the drawing. */
+
+.inkframe-view textarea.inkframe-text {
+	position: absolute;
+	top: 0;
+	left: 0;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	outline: 1px dashed #737373;
+	box-shadow: none;
+	overflow: hidden;
+	resize: none;
+	transform-origin: 0 0;
+	transition: none;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	caret-color: #000;
+}
+
+/* Frame of an infinite canvas, and the selection. The canvas below keeps receiving the pen. */
+
+.inkframe-box {
+	position: absolute;
+	display: none;
+	box-sizing: border-box;
+	border: 1px dashed #737373;
+	pointer-events: none;
+}
+
+.inkframe-box.is-shown {
+	display: block;
+}
+
+.inkframe-frame.is-adjustable {
+	border: 2px solid #000;
+}
+
+.inkframe-selection {
+	border: 1px solid #000;
+}
+
+.inkframe-handle {
+	position: absolute;
+	display: none;
+	width: 16px;
+	height: 16px;
+	border: 2px solid #000;
+	background: #fff;
+}
+
+.inkframe-selection .inkframe-handle {
+	width: 12px;
+	height: 12px;
+	margin: 2px;
+	border-radius: 50%;
+}
+
+.is-adjustable .inkframe-handle,
+.inkframe-selection .inkframe-handle {
+	display: block;
+}
+
+.inkframe-handle-nw,
+.inkframe-handle-ne {
+	top: -9px;
+}
+
+.inkframe-handle-sw,
+.inkframe-handle-se {
+	bottom: -9px;
+}
+
+.inkframe-handle-nw,
+.inkframe-handle-sw {
+	left: -9px;
+}
+
+.inkframe-handle-ne,
+.inkframe-handle-se {
+	right: -9px;
+}
+
+.inkframe-warning {
+	position: absolute;
+	top: calc(var(--inkframe-button) + var(--size-4-6));
+	right: var(--size-4-2);
+	max-width: calc(100% - var(--inkframe-gutter) * 2);
+	padding: var(--size-4-1) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	pointer-events: none;
+}
+
+/* Toolbar */
+
+.inkframe-toolbar,
+.inkframe-frame-tools,
+.inkframe-selection-tools {
+	position: absolute;
+	display: flex;
+	padding: var(--size-2-1);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+}
+
+.inkframe-toolbar {
+	gap: var(--size-4-2);
+	overflow: auto;
+	scrollbar-width: none;
+}
+
+.inkframe-frame-tools {
+	top: var(--size-4-2);
+	right: var(--size-4-2);
+}
+
+.inkframe-selection-tools {
+	top: var(--size-4-2);
+	left: var(--size-4-2);
+}
+
+.inkframe-toolbar-left .inkframe-selection-tools {
+	left: calc(var(--inkframe-gutter) + var(--size-4-2));
+}
+
+.inkframe-toolbar-right .inkframe-frame-tools,
+.inkframe-toolbar-right .inkframe-warning {
+	right: calc(var(--inkframe-gutter) + var(--size-4-2));
+}
+
+.inkframe-toolbar-left .inkframe-toolbar,
+.inkframe-toolbar-right .inkframe-toolbar {
+	top: 50%;
+	flex-direction: column;
+	max-height: calc(100% - var(--size-4-4));
+	transform: translateY(-50%);
+}
+
+.inkframe-toolbar-left .inkframe-toolbar {
+	left: var(--size-2-2);
+}
+
+.inkframe-toolbar-right .inkframe-toolbar {
+	right: var(--size-2-2);
+}
+
+.inkframe-toolbar-bottom .inkframe-toolbar {
+	bottom: calc(var(--size-4-2) + env(safe-area-inset-bottom));
+	left: 50%;
+	max-width: calc(100% - var(--size-4-4));
+	transform: translateX(-50%);
+}
+
+/* Clear of the desktop status bar, which floats over the corner. */
+body:not(.is-mobile) .inkframe-toolbar-bottom .inkframe-toolbar {
+	bottom: var(--size-4-9);
+}
+
+.inkframe-toolbar-group {
+	display: flex;
+	flex-shrink: 0;
+	flex-direction: inherit;
+}
+
+.inkframe-toolbar-left .inkframe-toolbar-group,
+.inkframe-toolbar-right .inkframe-toolbar-group {
+	flex-direction: column;
+}
+
+.inkframe-view button.inkframe-button {
+	flex-shrink: 0;
+	width: var(--inkframe-button);
+	height: var(--inkframe-button);
+	padding: 0;
+	border-radius: var(--radius-m);
+	color: var(--text-normal);
+	--icon-size: 22px;
+}
+
+.inkframe-view button.inkframe-button[aria-pressed='true'] {
+	box-shadow: inset 0 0 0 2px var(--text-normal);
+}
+
+.inkframe-view button.inkframe-button:disabled {
+	opacity: 0.35;
+}
+
+.inkframe-swatch,
+.inkframe-size {
+	display: block;
+	border-radius: 50%;
+}
+
+.inkframe-swatch {
+	width: 22px;
+	height: 22px;
+	border: 1px solid var(--background-modifier-border-hover);
+	background: var(--inkframe-swatch);
+}
+
+.inkframe-size {
+	background: currentColor;
+}
+
+.inkframe-size-0 {
+	width: 5px;
+	height: 5px;
+}
+
+.inkframe-size-1 {
+	width: 9px;
+	height: 9px;
+}
+
+.inkframe-size-2 {
+	width: 14px;
+	height: 14px;
+}
+
+/* Read-only */
+
+.inkframe-view .inkframe-notice {
+	padding: var(--size-4-3);
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.inkframe-view .inkframe-image {
+	display: block;
+	max-width: 100%;
+	max-height: calc(100% - 60px);
+	margin: 0 auto;
+}
+
+/* Embeds in notes */
+
+.internal-embed[src$='.ink.svg' i] {
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+}
+
+.internal-embed[src$='.ink.svg' i]:not(:has(img[width])),
+.internal-embed[src$='.ink.svg' i]:not(:has(img[width])) .image-wrapper,
+.internal-embed[src$='.ink.svg' i] img:not([width]) {
+	width: 100%;
+}
+
+/* Edit button. embeds.ts reads its position from here. */
+.internal-embed[src$='.ink.svg' i]::before {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	top: 4px;
+	right: 4px;
+	width: 44px;
+	height: 44px;
+	border-radius: var(--radius-m);
+	/* Lucide "pencil" (ISC), dark on the always-white paper. */
+	background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center / 22px no-repeat;
+	opacity: 0;
+	cursor: pointer;
+}
+
+/* Live Preview puts its own two buttons in the corner. */
+.markdown-source-view .internal-embed[src$='.ink.svg' i]::before {
+	right: 76px;
+}
+
+.internal-embed[src$='.ink.svg' i]:hover::before {
+	opacity: 1;
+}
+
+.is-mobile .internal-embed[src$='.ink.svg' i]::before {
+	opacity: 0.6;
+}
+
+@media print {
+	.internal-embed[src$='.ink.svg' i]::before {
+		display: none;
+	}
+}
