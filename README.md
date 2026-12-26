@@ -2,6 +2,14 @@
 
 Plugin kanvas stylus untuk Obsidian. Tulisan tangan disimpan sebagai `nama.ink.svg`: gambar SVG biasa yang tetap tampil tanpa plugin, dan bisa diedit lagi dengan plugin. Status: **Fase 3** (laso, bentuk, teks, catatan tempel, dan gambar). Spesifikasi lengkap ada di [SPEC-inkframe.md](SPEC-inkframe.md).
 
+![Editor InkFrame dengan toolbar di kiri: tulisan tangan, stabilo, bentuk, dan catatan tempel](docs/editor.png)
+
+Gambar yang sama di dalam catatan:
+
+![Catatan Obsidian dengan gambar InkFrame di antara dua paragraf](docs/catatan.png)
+
+Tangkapan layar dari Obsidian di Mac. Tulisan pada contoh ini dibuat dengan skrip.
+
 ## Pemasangan lewat BRAT
 
 1. Di Obsidian, pasang dan aktifkan plugin komunitas **BRAT**.
