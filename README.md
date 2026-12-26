@@ -69,3 +69,7 @@ Setelah deploy ulang, tutup paksa dan buka lagi Obsidian di iPad agar versi baru
 4. Buka Obsidian di iPad. Di Safari Mac, buka menu **Develop > (nama iPad)** dan pilih halaman Obsidian.
 
 Jika Obsidian tidak muncul di menu itu, versi App Store-nya tidak mengizinkan inspeksi.
+
+## Lisensi
+
+[MIT](LICENSE). Bentuk goresan memakai [perfect-freehand](https://github.com/steveruizok/perfect-freehand), juga berlisensi MIT; teks lisensinya disertakan di `main.js`.
