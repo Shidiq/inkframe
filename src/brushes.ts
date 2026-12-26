@@ -2,12 +2,13 @@ import type { Brush } from './core/ink-surface';
 import { type Kind, isShape } from './core/shape';
 
 interface Palette {
-	colors: { value: string; name: string }[];
+	/** `darkName` is for a colour that looks different on dark paper. */
+	colors: { value: string; name: string; darkName?: string }[];
 	sizes: number[];
 }
 
 const INKS = [
-	{ value: '#000000', name: 'hitam' },
+	{ value: '#000000', name: 'hitam', darkName: 'putih' },
 	{ value: '#1d4ed8', name: 'biru' },
 	{ value: '#c81e1e', name: 'merah' },
 	{ value: '#15803d', name: 'hijau' },
@@ -72,6 +73,10 @@ export class BrushChoice {
 	change(change: { color?: string; size?: number }): void {
 		Object.assign(this.chosen[this.kind], change);
 		if (this.tool === 'eraser' || this.tool === 'lasso') this.tool = this.kind;
+	}
+
+	styleOf(kind: Kind): { color: string; size: number } {
+		return this.chosen[kind];
 	}
 
 	get brush(): Brush {

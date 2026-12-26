@@ -1,6 +1,7 @@
 import { type App, FileView, type Plugin, TFile, getLinkpath } from 'obsidian';
-import { EmbedImages, versionedUrl } from './core/embed-images';
+import { EmbedImages, fileUrl, setTheme, versionedUrl } from './core/embed-images';
 import { isInkPath } from './core/embed-link';
+import { isDarkTheme } from './theme';
 
 const DOUBLE_TAP_MS = 350;
 
@@ -67,7 +68,7 @@ export function registerEmbedRefresh(plugin: Plugin, isBeingEdited: (file: TFile
 	const { app } = plugin;
 	const images = new EmbedImages();
 	const changed = new Set<TFile>();
-	const currentUrl = (file: TFile) => versionedUrl(app.vault.getResourcePath(file), file.stat.mtime);
+	const currentUrl = (file: TFile) => versionedUrl(app.vault.getResourcePath(file), file.stat.mtime) + themeOf(plugin.app.workspace.containerEl.ownerDocument);
 
 	plugin.registerEvent(app.vault.on('modify', (file) => {
 		if (!(file instanceof TFile) || !isInkPath(file.path)) return;
@@ -80,16 +81,28 @@ export function registerEmbedRefresh(plugin: Plugin, isBeingEdited: (file: TFile
 	};
 	plugin.registerEvent(app.workspace.on('layout-change', catchUp));
 	plugin.registerEvent(app.workspace.on('active-leaf-change', catchUp));
+	plugin.registerEvent(app.workspace.on('css-change', () => images.showTheme(themeOf(app.workspace.containerEl.ownerDocument))));
 
-	const isDrawing = (image: HTMLImageElement) => isInkPath(image.src.split('?')[0] ?? '');
+	const isDrawing = (image: HTMLImageElement) => isInkPath(fileUrl(image.src));
+	const add = (image: HTMLImageElement) => {
+		if (!isDrawing(image)) return;
+		images.add(image);
+		setTheme(image, themeOf(image.ownerDocument));
+	};
 	eachDocument(plugin, (doc) => {
 		// Load events do not bubble, but they can be captured.
 		plugin.registerDomEvent(doc, 'load', (event) => {
 			const image = event.target as HTMLImageElement;
-			if (image.tagName === 'IMG' && isDrawing(image)) images.add(image);
+			if (image.tagName === 'IMG') add(image);
 		}, { capture: true });
-		for (const image of Array.from(doc.images)) if (isDrawing(image)) images.add(image);
+		for (const image of Array.from(doc.images)) add(image);
 	});
+}
+
+/** The end of a drawing's address. Nothing on a light theme and system, so those images load only once. */
+function themeOf(doc: Document): string {
+	if (isDarkTheme(doc)) return '#dark';
+	return doc.defaultView?.matchMedia('(prefers-color-scheme: dark)').matches ? '#light' : '';
 }
 
 /** The main window and every popout, including ones opened later. */

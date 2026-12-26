@@ -1,4 +1,4 @@
-import { FileView, type Menu, Notice, Scope, type TFile, type WorkspaceLeaf, debounce, requestUrl } from 'obsidian';
+import { FileView, type Menu, Notice, Scope, type TFile, type WorkspaceLeaf, debounce, getLinkpath, requestUrl } from 'obsidian';
 import { type Pasted, imageIn, readClipboardImage } from './core/clipboard';
 import { INK_SUFFIX, conflictPath, isInkPath } from './core/embed-link';
 import { History } from './core/history';
@@ -12,6 +12,7 @@ import { FilePicker } from './file-picker';
 import type InkFramePlugin from './main';
 import { ScaleModal } from './scale-modal';
 import { STRINGS } from './strings';
+import { isDarkTheme } from './theme';
 import { TOOLBAR_SIDES, Toolbar } from './toolbar';
 
 export const INK_VIEW_TYPE = 'inkframe';
@@ -57,6 +58,7 @@ export class InkView extends FileView {
 		this.registerEvent(this.app.vault.on('modify', (file) => {
 			if (file === this.file) void this.session?.externalChange();
 		}));
+		this.registerEvent(this.app.workspace.on('css-change', () => this.refreshControls()));
 		this.registerDomEvent(this.containerEl.ownerDocument, 'paste', (event) => this.onPaste(event));
 		// iPadOS can end a background app without any further event.
 		this.registerDomEvent(this.containerEl.ownerDocument, 'visibilitychange', () => {
@@ -178,6 +180,7 @@ export class InkView extends FileView {
 		const { surface } = this;
 		surface.textLabel = STRINGS.typeText;
 		surface.onSelect = () => this.toolbar?.refresh();
+		surface.onLink = (link) => void this.openLink(link);
 		this.toolbar = new Toolbar(this.contentEl, {
 			brushes,
 			background: () => this.history.present.background,
@@ -185,9 +188,18 @@ export class InkView extends FileView {
 			canRedo: () => this.history.canRedo,
 			brushChanged: () => this.plugin.refreshBrushes(),
 			setBackground: (background) => this.change({ ...this.history.present, background }),
+			isTransparent: () => this.history.present.transparent === true,
+			toggleTransparent: () => {
+				const scene = this.history.present;
+				this.change({ ...scene, transparent: scene.transparent ? undefined : true });
+			},
+			isDark: () => this.isDark(),
 			undo: () => this.step('undo'),
 			redo: () => this.step('redo'),
 			moveToolbar: () => this.plugin.moveToolbar(),
+			exportPng: () => {
+				if (this.file) void this.plugin.exportPng(this.file);
+			},
 			isInfinite: () => this.history.present.mode === 'infinite',
 			isFraming: () => surface.framing,
 			toggleFraming: () => {
@@ -199,6 +211,11 @@ export class InkView extends FileView {
 				const kinds = surface.styled.map((stroke) => kindOf(stroke.tool));
 				return STYLE_ORDER.find((kind) => kinds.includes(kind)) ?? null;
 			},
+			hasLink: () => surface.selectedLink !== null,
+			openLink: () => {
+				if (surface.selectedLink) void this.openLink(surface.selectedLink);
+			},
+			insertLink: () => this.chooseNote(),
 			insertImage: () => this.chooseImage(),
 			pasteImage: () => void this.pasteImage(),
 			hasSelection: () => surface.selection.length > 0,
@@ -221,6 +238,33 @@ export class InkView extends FileView {
 				return new Blob([await this.app.vault.readBinary(file)], { type });
 			}),
 		}).open();
+	}
+
+	private chooseNote(): void {
+		new FilePicker(this.app, {
+			placeholder: STRINGS.chooseNote,
+			accepts: (file) => file.extension === 'md',
+			label: (file) => file.path.slice(0, -'.md'.length),
+			choose: (file) => {
+				const { brushes } = this.plugin;
+				brushes.select('lasso');
+				this.plugin.refreshBrushes();
+				const link = this.app.metadataCache.fileToLinktext(file, this.file?.path ?? '');
+				this.surface?.addText({ tool: 'text', ...brushes.styleOf('text') }, `[[${link}]]`);
+			},
+		}).open();
+	}
+
+	/** In a tab of its own, so the drawing stays open. */
+	private async openLink(link: string): Promise<void> {
+		const source = this.file?.path ?? '';
+		// Obsidian would create a note that is missing.
+		if (this.app.metadataCache.getFirstLinkpathDest(getLinkpath(link), source)) await this.app.workspace.openLinkText(link, source, 'tab');
+		else new Notice(STRINGS.linkNotFound(link));
+	}
+
+	private isDark(): boolean {
+		return this.history.present.transparent === true && isDarkTheme(this.containerEl.ownerDocument);
 	}
 
 	private async pasteImage(): Promise<void> {
@@ -273,6 +317,12 @@ export class InkView extends FileView {
 		}
 	}
 
+	/** Writes what is not saved yet, for others that read the file. */
+	async saveNow(): Promise<void> {
+		this.surface?.finishText();
+		await this.session?.save();
+	}
+
 	private closeEditor(): void {
 		this.surface?.destroy();
 		this.surface = null;
@@ -291,6 +341,7 @@ export class InkView extends FileView {
 
 	private refreshControls(): void {
 		const scene = this.history.present;
+		if (this.surface) this.surface.darkPaper = this.isDark() ? this.contentEl.getCssPropertyValue('--background-primary') || '#1e1e1e' : null;
 		this.toolbar?.refresh();
 		this.frameWarning?.toggle(scene.mode === 'infinite' && sceneArea(scene).width > MAX_FRAME_WIDTH);
 	}

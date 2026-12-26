@@ -1,5 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import { type BrushChoice, PALETTES } from './brushes';
+import { shownColor } from './core/dark';
 import { BACKGROUNDS, type Background } from './core/scene';
 import { type Kind, SHAPE_TOOLS, type ShapeTool, TEXT_TOOLS, type TextTool } from './core/shape';
 import { STRINGS } from './strings';
@@ -24,9 +25,14 @@ export interface ToolbarHost {
 	canRedo(): boolean;
 	brushChanged(): void;
 	setBackground(background: Background): void;
+	isTransparent(): boolean;
+	toggleTransparent(): void;
+	/** Whether ink is light now, on dark paper. */
+	isDark(): boolean;
 	undo(): void;
 	redo(): void;
 	moveToolbar(): void;
+	exportPng(): void;
 	isInfinite(): boolean;
 	isFraming(): boolean;
 	toggleFraming(): void;
@@ -36,6 +42,10 @@ export interface ToolbarHost {
 	styledKind(): Kind | null;
 	restyle(kind: Kind, style: { color?: string; size?: number }): void;
 	hasSelection(): boolean;
+	/** Whether the selection is a link to a note. */
+	hasLink(): boolean;
+	openLink(): void;
+	insertLink(): void;
 	insertImage(): void;
 	pasteImage(): void;
 	duplicateSelection(): void;
@@ -96,8 +106,9 @@ export class Toolbar {
 			this.updates.push(() => {
 				const color = colorAt(i);
 				if (!color) return;
-				swatch.setCssProps({ '--inkframe-swatch': color.value });
-				button.setAttribute('aria-label', STRINGS.color(color.name));
+				const dark = host.isDark();
+				swatch.setCssProps({ '--inkframe-swatch': shownColor(host.styledKind() ?? brushes.kind, color.value, dark) });
+				button.setAttribute('aria-label', STRINGS.color(dark && color.darkName ? color.darkName : color.name));
 			});
 			this.pressedWhen(button, () => this.stylesBrush() && brushes.color === colorAt(i)?.value);
 		});
@@ -130,6 +141,8 @@ export class Toolbar {
 	private addSelectionTools(parent: HTMLElement): void {
 		const { host } = this;
 		const group = parent.createDiv({ cls: 'inkframe-selection-tools', attr: { role: 'toolbar', 'aria-label': STRINGS.selection } });
+		const link = this.button(group, STRINGS.openLink, () => host.openLink(), 'file-symlink');
+		this.updates.push(() => link.toggle(host.hasLink()));
 		this.button(group, STRINGS.duplicate, () => host.duplicateSelection(), 'copy');
 		this.button(group, STRINGS.remove, () => host.deleteSelection(), 'trash-2');
 		this.updates.push(() => group.toggle(host.hasSelection()));
@@ -160,6 +173,7 @@ export class Toolbar {
 		menu.addSeparator();
 		menu.addItem((item) => item.setTitle(STRINGS.insertImage).setIcon('image').onClick(() => this.host.insertImage()));
 		menu.addItem((item) => item.setTitle(STRINGS.pasteImage).setIcon('clipboard-paste').onClick(() => this.host.pasteImage()));
+		menu.addItem((item) => item.setTitle(STRINGS.insertLink).setIcon('link').onClick(() => this.host.insertLink()));
 		menu.showAtMouseEvent(event);
 	}
 
@@ -173,9 +187,17 @@ export class Toolbar {
 		}
 		menu.addSeparator();
 		menu.addItem((item) => item
+			.setTitle(STRINGS.transparent)
+			.setChecked(this.host.isTransparent())
+			.onClick(() => this.host.toggleTransparent()));
+		menu.addItem((item) => item
 			.setTitle(STRINGS.moveToolbar)
 			.setIcon('move')
 			.onClick(() => this.host.moveToolbar()));
+		menu.addItem((item) => item
+			.setTitle(STRINGS.exportPng)
+			.setIcon('image-down')
+			.onClick(() => this.host.exportPng()));
 		menu.showAtMouseEvent(event);
 	}
 

@@ -48,6 +48,12 @@
 	opacity: 0;
 }
 
+/* On dark paper, what is drawn over the canvas turns light. */
+
+.is-dark-paper .inkframe-box {
+	border-color: #ebebeb;
+}
+
 /* Text while it is typed. Its place, size and colours come from the drawing. */
 
 .inkframe-view textarea.inkframe-text {
@@ -71,6 +77,10 @@
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	caret-color: #000;
+}
+
+.inkframe-view .is-dark-paper textarea.inkframe-text-text {
+	caret-color: #ebebeb;
 }
 
 /* Frame of an infinite canvas, and the selection. The canvas below keeps receiving the pen. */

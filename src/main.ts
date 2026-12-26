@@ -1,27 +1,26 @@
 import { Notice, Platform, Plugin, TFile, type WorkspaceLeaf } from 'obsidian';
 import { BrushChoice } from './brushes';
-import { registerCommands } from './commands';
+import { insertFromRibbon, registerCommands } from './commands';
 import { isInkPath } from './core/embed-link';
 import { registerEmbedGestures, registerEmbedRefresh } from './embeds';
+import { exportPng } from './export-png';
 import { INK_VIEW_TYPE, InkView } from './ink-view';
+import { DEFAULT_SETTINGS, InkFrameSettingTab, type Settings } from './settings';
 import { STRINGS } from './strings';
-import { TOOLBAR_SIDES, type ToolbarSide } from './toolbar';
-
-interface Settings {
-	toolbarSide: ToolbarSide;
-	scribbleTipShown: boolean;
-}
+import { TOOLBAR_SIDES } from './toolbar';
 
 const SCRIBBLE_TIP_MS = 15000;
 
 export default class InkFramePlugin extends Plugin {
-	settings: Settings = { toolbarSide: 'left', scribbleTipShown: false };
+	settings: Settings = { ...DEFAULT_SETTINGS };
 	brushes = new BrushChoice();
 
 	async onload(): Promise<void> {
 		Object.assign(this.settings, await this.loadData());
 		this.registerView(INK_VIEW_TYPE, (leaf) => new InkView(leaf, this));
 		registerCommands(this);
+		this.addRibbonIcon('pencil-line', STRINGS.ribbon, () => void insertFromRibbon(this));
+		this.addSettingTab(new InkFrameSettingTab(this));
 		registerEmbedGestures(this, (file) => void this.openDrawing(file));
 		registerEmbedRefresh(this, (file) => this.findEditor(file) !== null);
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
@@ -30,6 +29,10 @@ export default class InkFramePlugin extends Plugin {
 				.setTitle(STRINGS.editDrawing)
 				.setIcon('pencil')
 				.onClick(() => void this.openDrawing(file)));
+			menu.addItem((item) => item
+				.setTitle(STRINGS.exportPng)
+				.setIcon('image-down')
+				.onClick(() => void this.exportPng(file)));
 		}));
 	}
 
@@ -39,6 +42,18 @@ export default class InkFramePlugin extends Plugin {
 		const leaf = this.findEditor(file) ?? workspace.getLeaf('tab');
 		await leaf.setViewState({ type: INK_VIEW_TYPE, state: { file: file.path }, active: true });
 		await workspace.revealLeaf(leaf);
+	}
+
+	async exportPng(file: TFile): Promise<void> {
+		try {
+			const view = this.findEditor(file)?.view;
+			if (view instanceof InkView) await view.saveNow();
+			const png = await exportPng(this.app, file, this.app.workspace.containerEl.ownerDocument);
+			new Notice(STRINGS.exported(png.path));
+		} catch (error) {
+			console.error('InkFrame', error);
+			new Notice(STRINGS.exportFailed);
+		}
 	}
 
 	private findEditor(file: TFile): WorkspaceLeaf | null {
@@ -53,8 +68,12 @@ export default class InkFramePlugin extends Plugin {
 	moveToolbar(): void {
 		const next = (TOOLBAR_SIDES.indexOf(this.settings.toolbarSide) + 1) % TOOLBAR_SIDES.length;
 		this.settings.toolbarSide = TOOLBAR_SIDES[next] ?? 'left';
-		this.eachView((view) => view.showToolbarSide());
+		this.showToolbarSide();
 		void this.saveData(this.settings);
+	}
+
+	showToolbarSide(): void {
+		this.eachView((view) => view.showToolbarSide());
 	}
 
 	showScribbleTip(): void {

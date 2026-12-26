@@ -21,6 +21,7 @@ beforeEach(() => {
 		beginStroke: (e) => log.push(`begin ${e.x}`),
 		extendStroke: (e) => log.push(`extend ${e.x}`),
 		endStroke: () => log.push('end'),
+		tap: ({ x, y }) => log.push(`tap ${x} ${y}`),
 	});
 });
 
@@ -115,5 +116,46 @@ describe('palm rejection', () => {
 		router.up(touch(2, 30, 0, 20));
 		router.down(pen(0, 0, 30));
 		expect(camera.x).toBe(30);
+	});
+});
+
+describe('tapping with a finger', () => {
+	it('reports a short touch that hardly moves', () => {
+		router.down(touch(2, 50, 60, 0));
+		router.move(touch(2, 53, 60, 50));
+		router.up(touch(2, 53, 60, 100));
+		expect(log).toEqual(['tap 53 60']);
+	});
+
+	it.each<[string, () => void]>([
+		['a pan, even one that returns', () => {
+			router.move(touch(2, 30, 0, 10));
+			router.move(touch(2, 0, 0, 20));
+			router.up(touch(2, 0, 0, 30));
+		}],
+		['a long touch', () => router.up(touch(2, 0, 0, 900))],
+		['a cancelled touch', () => router.up(touch(2, 0, 0, 50), true)],
+		['a pinch', () => {
+			router.down(touch(3, 90, 0, 10));
+			router.up(touch(3, 90, 0, 40));
+			router.up(touch(2, 0, 0, 50));
+		}],
+		['a palm that landed before the pen', () => {
+			router.down(pen(9, 9, 20));
+			router.up(touch(2, 0, 0, 50));
+			log = [];
+		}],
+	])('ignores %s', (_name, finish) => {
+		router.down(touch(2, 0, 0, 0));
+		finish();
+		expect(log).toEqual([]);
+	});
+
+	it('ignores a palm right after writing', () => {
+		router.down(pen(1, 0, 0));
+		router.up(pen(1, 0, 100));
+		router.down(touch(2, 0, 0, 200));
+		router.up(touch(2, 0, 0, 250));
+		expect(log).toEqual(['begin 1', 'end']);
 	});
 });

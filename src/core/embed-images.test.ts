@@ -53,3 +53,19 @@ it.each([
 	images.update(versionedUrl(current, 2), all);
 	expect(element.src).toBe(`${shown.split('?')[0]}?2`);
 });
+
+it('switches between themes, and keeps the theme of a new version', () => {
+	const element = image('app://x/a%23b.ink.svg?1');
+	images.showTheme('#dark');
+	expect(element.src).toBe('app://x/a%23b.ink.svg?1#dark');
+	images.update('app://x/a%23b.ink.svg?2#dark', all);
+	expect(element.src).toBe('app://x/a%23b.ink.svg?2#dark');
+	images.showTheme('');
+	expect(element.src).toBe('app://x/a%23b.ink.svg?2');
+});
+
+it('finds the file on an iPad after a theme was added', () => {
+	const element = image('capacitor://x/a.ink.svg#dark');
+	images.update(`${versionedUrl('capacitor://x/a.ink.svg', 2)}#dark`, all);
+	expect(element.src).toBe('capacitor://x/a.ink.svg?2#dark');
+});

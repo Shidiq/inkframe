@@ -1,3 +1,4 @@
+import { DARK_RULE_COLOR, shownColor } from './dark';
 import type { Rect } from './geometry';
 import { type Background, type LoadResult, type Scene, type Stroke, LINE_SPACING, boundsOf, parseScene, sceneArea, serializeScene, sourcesOf } from './scene';
 import { LAYERS, isShape, isText, kindOf, shapePath } from './shape';
@@ -40,13 +41,26 @@ export async function encodeInkSvg(scene: Scene): Promise<string> {
 	const groups = LAYERS.map((kinds) => {
 		const body = visible.filter(({ tool }) => kinds.includes(kindOf(tool))).map((stroke) => strokeElement(stroke, sources)).join('');
 		const opacity = kinds.includes('highlighter') ? ` fill-opacity="${HIGHLIGHTER_OPACITY}"` : '';
-		return body && `<g transform="scale(${PATH_UNIT})"${opacity}>${body}</g>\n`;
+		const ink = scene.transparent && kinds.includes('pen') ? ' class="ink"' : '';
+		return body && `<g${ink} transform="scale(${PATH_UNIT})"${opacity}>${body}</g>\n`;
 	});
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}">
 <metadata id="${METADATA_ID}">${await compress(serializeScene(scene))}</metadata>
-${images && `<defs>${images}</defs>\n`}<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${PAPER}"/>
-${path && `<path d="${path}" stroke="${RULE_COLOR}"${dots}/>\n`}${groups.join('')}</svg>
+${images && `<defs>${images}</defs>\n`}${scene.transparent ? themeStyle(visible) : `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${PAPER}"/>`}
+${path && `<path${scene.transparent ? ' class="rule"' : ''} d="${path}" stroke="${RULE_COLOR}"${dots}/>\n`}${groups.join('')}</svg>
 `;
+}
+
+/**
+ * Dark colours for the ink. The address decides, with #dark or #light at its end; without the plugin
+ * that adds these it is the browser, which on iPad knows the theme of the system but not Obsidian's.
+ */
+function themeStyle(strokes: readonly Stroke[]): string {
+	const inks = [...new Set(strokes.filter(({ tool }) => ['pen', 'text'].includes(kindOf(tool))).map(({ color }) => color))];
+	const colors = (dark: boolean) => `{--rule:${dark ? DARK_RULE_COLOR : RULE_COLOR};${inks.map((color, i) => `--ink${i}:${shownColor('pen', color, dark)}`).join(';')}}`;
+	const uses = inks.map((color, i) => `.ink [fill="${color}"]{fill:var(--ink${i})}.ink [stroke="${color}"]{stroke:var(--ink${i})}`).join('');
+	return `<style>.ink,.rule${colors(false)}@media (prefers-color-scheme:dark){.ink,.rule${colors(true)}}`
+		+ `#light:target~*${colors(false)}#dark:target~*${colors(true)}.rule{stroke:var(--rule)}${uses}</style><g id="light"/><g id="dark"/>`;
 }
 
 export async function decodeInkSvg(text: string): Promise<LoadResult<Scene>> {

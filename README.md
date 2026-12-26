@@ -1,6 +1,6 @@
 # InkFrame
 
-Plugin kanvas stylus untuk Obsidian. Tulisan tangan disimpan sebagai `nama.ink.svg`: gambar SVG biasa yang tetap tampil tanpa plugin, dan bisa diedit lagi dengan plugin. Status: **Fase 3** (laso, bentuk, teks, catatan tempel, dan gambar). Spesifikasi lengkap ada di [SPEC-inkframe.md](SPEC-inkframe.md).
+Plugin kanvas stylus untuk Obsidian. Tulisan tangan disimpan sebagai `nama.ink.svg`: gambar SVG biasa yang tetap tampil tanpa plugin, dan bisa diedit lagi dengan plugin. Status: **Fase 4** (latar transparan, ekspor PNG, dan tautan catatan; mengedit langsung di dalam catatan belum ada). Spesifikasi lengkap ada di [SPEC-inkframe.md](SPEC-inkframe.md).
 
 ![Editor InkFrame dengan toolbar di kiri: tulisan tangan, stabilo, bentuk, dan catatan tempel](docs/editor.png)
 
@@ -16,17 +16,22 @@ Tangkapan layar dari Obsidian di Mac. Tulisan pada contoh ini dibuat dengan skri
 2. Jalankan perintah "BRAT: Plugins: Add a beta plugin for testing", lalu isi `Shidiq/inkframe`.
 3. Aktifkan **InkFrame** di Settings > Community plugins.
 
-BRAT memasang versi terbaru dari halaman Releases dan bisa memperbaruinya nanti.
+InkFrame memerlukan Obsidian 1.13 ke atas. BRAT memasang versi terbaru dari halaman Releases dan bisa memperbaruinya nanti.
 
 ## Pemakaian
 
 - **Buat:** jalankan perintah "Sisipkan gambar baru di kursor". Gambar disisipkan ke catatan dan langsung terbuka.
+- **Ribbon:** tombol "Sisipkan gambar InkFrame" menyisipkan gambar baru di kursor. Catatannya harus terbuka dalam mode edit.
+- **Pengaturan:** di Settings > InkFrame, pilih lokasi gambar baru (mengikuti lampiran Obsidian, satu folder di vault, atau di dekat catatannya), jenis gambar dari ribbon, latar transparan untuk gambar baru, dan posisi toolbar. Gambar lama tidak dipindahkan.
 - **Edit:** ketuk ikon pensil di kanan atas gambar, ketuk dua kali gambarnya, atau jalankan "Edit gambar di kursor". Menu file juga punya "Edit gambar".
 - **Navigasi:** satu jari untuk geser, dua jari untuk zoom. Di Mac, scroll untuk geser dan Cmd+scroll atau pinch untuk zoom.
 - **Bentuk:** ketuk tombol Objek, pilih persegi, elips, garis, atau panah, lalu tarik dari satu ujung ke ujung lain. Warna dan tebalnya mengikuti pena.
 - **Teks dan catatan tempel:** ketuk tombol Objek, pilih Teks atau Catatan tempel, lalu ketuk tempatnya dan ketik. Ketuk di luar teks untuk selesai. Untuk mengubah isinya, ketuk teks itu lagi dengan alat yang sama, atau ketuk dua kali dengan laso. Penghapus tidak mengenai teks dan catatan tempel; hapus lewat laso.
 - **Gambar:** ketuk tombol Objek, lalu pilih Gambar dari vault atau Tempel gambar. Di Mac, Cmd+V juga bisa. Untuk sebagian gambar dari Safari di iPad, yang tersalin hanya alamatnya; plugin lalu mengunduh gambar itu dari situsnya. Gambar disalin ke dalam file InkFrame dengan sisi terpanjang maksimal 1600 piksel, jadi file aslinya boleh dipindah atau dihapus. Tinta dan stabilo selalu tampil di atasnya. Seperti teks, gambar dihapus lewat laso.
-- **Versi lama:** isi berikut hanya bisa diedit dengan versi ini ke atas: bentuk 0.4, teks dan catatan tempel 0.5, gambar 0.6.
+- **Tautan catatan:** ketuk tombol Objek, pilih Tautan catatan, lalu pilih catatannya. Hasilnya teks `[[nama catatan]]`; mengetiknya sendiri dengan alat Teks atau Catatan tempel juga bisa. Ketuk tautan dengan jari untuk membukanya, atau pilih dengan laso lalu tekan "Buka catatan". Tautan ini hanya berfungsi di editor, tidak muncul di backlink dan graph, dan tidak ikut berubah saat catatannya diganti nama.
+- **Latar transparan:** ada di tombol titik tiga pada toolbar. Kertasnya hilang, dan di tema gelap tinta, bentuk, dan teks menjadi terang. Stabilo, catatan tempel, dan gambar tidak berubah. Jika plugin dimatikan, di iPad warnanya mengikuti tema sistem, bukan tema Obsidian.
+- **Ekspor PNG:** ada di tombol titik tiga yang sama dan di menu file. PNG berisi halaman atau frame di atas kertas putih, dan disimpan di sebelah file gambarnya.
+- **Versi lama:** isi berikut hanya bisa diedit dengan versi ini ke atas: bentuk 0.4, teks dan catatan tempel 0.5, gambar 0.6, latar transparan 0.7.
 - **Laso:** lingkari coretan, atau ketuk satu coretan. Tarik pilihannya untuk memindahkan, tarik sudutnya untuk mengubah ukuran, ketuk warna atau tebal untuk menggantinya. Duplikat dan Hapus ada di kiri atas.
 - **Lebar halaman:** menu tiga titik di kanan atas editor.
 - **Kanvas tak terbatas:** jalankan "Sisipkan kanvas tak terbatas baru di kursor", atau ubah gambar yang ada lewat menu tiga titik ("Ubah ke kanvas tak terbatas" / "Ubah ke halaman").

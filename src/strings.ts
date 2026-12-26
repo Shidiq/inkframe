@@ -1,4 +1,5 @@
 import type { Background } from './core/scene';
+import type { SavePlace } from './core/save-folder';
 import type { Kind, ShapeTool, TextTool } from './core/shape';
 
 const backgrounds: Record<Background, string> = {
@@ -21,7 +22,31 @@ const thickness = ['Tipis', 'Sedang', 'Tebal'];
 const fontSize = ['Kecil', 'Sedang', 'Besar'];
 const sizes: Record<Kind, string[]> = { pen: thickness, highlighter: thickness, text: fontSize, note: fontSize };
 
+const savePlaces: Record<SavePlace, string> = {
+	obsidian: 'Ikuti pengaturan lampiran Obsidian',
+	vault: 'Satu folder di vault',
+	note: 'Di dekat catatannya',
+};
+
+const settings = {
+	savePlace: { name: 'Lokasi gambar baru', desc: 'Gambar yang sudah ada tidak dipindahkan.' },
+	savePlaces,
+	vaultFolder: { name: 'Folder gambar', desc: 'Pilih folder, atau ketik nama baru untuk membuatnya. Kosong berarti folder teratas vault.' },
+	vaultFolderExample: 'Lampiran/Gambar',
+	noteSubfolder: { name: 'Subfolder di dekat catatan', desc: 'Dibuat otomatis jika belum ada. Kosong berarti satu folder dengan catatannya.' },
+	noteSubfolderExample: 'Gambar',
+	invalidFolder: 'Nama folder tidak boleh diawali titik atau memuat \\ : * ? " < > | # ^ [ ]',
+	ribbonMode: { name: 'Gambar baru dari ribbon', desc: 'Jenis gambar yang disisipkan tombol InkFrame di ribbon.' },
+	modes: { page: 'Halaman', infinite: 'Kanvas tak terbatas' },
+	transparent: { name: 'Latar transparan', desc: 'Untuk gambar baru. Di tema gelap, tintanya menjadi terang. Untuk gambar yang sudah ada, pakai tombol titik tiga di toolbar.' },
+	toolbarSide: { name: 'Posisi toolbar', desc: 'Letak alat gambar di editor.' },
+	toolbarSides: { left: 'Kiri', right: 'Kanan', bottom: 'Bawah' },
+};
+
 export const STRINGS = {
+	ribbon: 'Sisipkan gambar InkFrame',
+	openNoteFirst: 'Buka catatan dalam mode edit dulu, lalu letakkan kursor di tempat gambarnya.',
+	settings,
 	commands: {
 		insertNew: 'Sisipkan gambar baru di kursor',
 		insertCanvas: 'Sisipkan kanvas tak terbatas baru di kursor',
@@ -29,6 +54,9 @@ export const STRINGS = {
 		editAtCursor: 'Edit gambar di kursor',
 	},
 	editDrawing: 'Edit gambar',
+	exportPng: 'Ekspor PNG',
+	exported: (path: string) => `PNG disimpan sebagai "${path}".`,
+	exportFailed: 'Gambar ini gagal diekspor ke PNG.',
 	drawingName: 'Gambar',
 	chooseDrawing: 'Pilih gambar yang akan disisipkan',
 	toolbar: 'Alat gambar',
@@ -39,6 +67,10 @@ export const STRINGS = {
 	objects: 'Objek',
 	object,
 	typeText: 'Ketik teks',
+	insertLink: 'Tautan catatan',
+	chooseNote: 'Pilih catatan yang akan ditautkan',
+	openLink: 'Buka catatan',
+	linkNotFound: (link: string) => `Catatan "${link}" tidak ditemukan. Mungkin namanya sudah diganti.`,
 	insertImage: 'Gambar dari vault',
 	pasteImage: 'Tempel gambar',
 	chooseImage: 'Pilih gambar dari vault',
@@ -52,7 +84,8 @@ export const STRINGS = {
 	remove: 'Hapus',
 	undo: 'Urungkan',
 	redo: 'Ulangi',
-	more: 'Latar dan toolbar',
+	more: 'Latar, ekspor, dan toolbar',
+	transparent: 'Latar transparan',
 	moveToolbar: 'Pindahkan toolbar',
 	backgrounds,
 	sizes,

@@ -28,7 +28,7 @@ describe('parseScene', () => {
 	});
 
 	it('reports a newer schema separately', () => {
-		expect(parseScene({ ...valid(), schemaVersion: 6, strokes: 'different' })).toEqual({ ok: false, reason: 'newer' });
+		expect(parseScene({ ...valid(), schemaVersion: 7, strokes: 'different' })).toEqual({ ok: false, reason: 'newer' });
 	});
 
 	it.each([

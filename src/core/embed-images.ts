@@ -14,18 +14,36 @@ export class EmbedImages {
 		this.refs.push(new WeakRef(image));
 	}
 
-	/** `source` is the file's current URL; its query is the version. */
-	update(source: string, shouldUpdate: (image: HTMLImageElement) => boolean): void {
-		const file = source.split('?')[0];
+	/** Points every image at the variant for a theme: '#dark', '#light' or ''. */
+	showTheme(theme: string): void {
 		for (const ref of this.refs) {
 			const image = ref.deref();
-			if (!image || image.src === source || image.src.split('?')[0] !== file) continue;
+			if (image) setTheme(image, theme);
+		}
+	}
+
+	/** `source` is the file's current URL; its query is the version, and its end the theme. */
+	update(source: string, shouldUpdate: (image: HTMLImageElement) => boolean): void {
+		const file = fileUrl(source);
+		for (const ref of this.refs) {
+			const image = ref.deref();
+			if (!image || image.src === source || fileUrl(image.src) !== file) continue;
 			if (shouldUpdate(image)) image.src = source;
 		}
 	}
 }
 
+/** Without the version and the theme. */
+export function fileUrl(url: string): string {
+	return url.replace(/[?#].*/, '');
+}
+
+export function setTheme(image: HTMLImageElement, theme: string): void {
+	const source = image.src.replace(/#.*/, '') + theme;
+	if (image.src !== source) image.src = source;
+}
+
 /** Obsidian 1.15 on iPad leaves the version out of file URLs, so a changed file keeps its URL. */
 export function versionedUrl(url: string, mtime: number): string {
-	return `${url.split('?')[0]}?${mtime}`;
+	return `${fileUrl(url)}?${mtime}`;
 }

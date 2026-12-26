@@ -1,14 +1,16 @@
 import { type Camera, MIN_SCALE, fitArea, pan, toWorld, zoomAt } from './camera';
+import { DARK_RULE_COLOR, shownColor } from './dark';
 import { hitsStroke } from './eraser';
 import { type Grip, dragFrame, gripAt } from './frame';
 import type { Point, Rect, Size } from './geometry';
 import { HIGHLIGHTER_OPACITY, PAPER, RULE_COLOR, backgroundPath } from './ink-svg';
 import { type Picture, placeImage } from './image';
 import { InputRouter, type PointerInput } from './input-router';
+import { noteLinkIn } from './note-link';
 import { clampToPage, fitScale, resizeCamera } from './page';
 import { LINE_SPACING, type Scene, type Stroke, addStroke, boundsOf, sceneArea, withStrokes } from './scene';
 import { type Transform, moveWithin, replaceStrokes, scaleWithin, selectionArea, strokeAt, strokesInside, transformStroke } from './selection';
-import { type Kind, LAYERS, type Layer, type ShapeTool, drawnShape, isBox, isShape, isText, kindOf, shapePath } from './shape';
+import { type Kind, LAYERS, type Layer, type ShapeTool, type TextTool, drawnShape, isBox, isShape, isText, kindOf, shapePath } from './shape';
 import { type Sample, appendSample, centreLine, dropRepeats, intersects, strokeBounds, strokePath, toBounds } from './stroke';
 import { FONT, LINE_HEIGHT, boxOf, fitText, lineWidth, newText, paddingOf, putText, textColor, textLines, textOf } from './text';
 
@@ -64,10 +66,13 @@ interface TextEdit {
 export class InkSurface {
 	/** Called when strokes are selected or text is edited, or no longer. */
 	onSelect: () => void = () => {};
+	/** Called with the target of a [[link]] that a finger tapped. */
+	onLink: (link: string) => void = () => {};
 	/** Read out for the field in which text is typed. */
 	textLabel = '';
 
 	private activeBrush: Brush = { tool: 'eraser' };
+	private darkPaperColor: string | null = null;
 
 	private dry: HTMLCanvasElement;
 	private wet: HTMLCanvasElement;
@@ -109,6 +114,7 @@ export class InkSurface {
 			beginStroke: (event) => this.draw(event.source),
 			extendStroke: (event) => this.draw(event.source),
 			endStroke: () => this.finish(),
+			tap: (point) => this.followLink(point),
 		});
 
 		const { signal } = this.listeners;
@@ -124,7 +130,7 @@ export class InkSurface {
 		}, { signal });
 		this.wet.addEventListener('pointermove', (event) => router.move(this.toInput(event)), { signal });
 		this.wet.addEventListener('pointerup', (event) => router.up(this.toInput(event)), { signal });
-		this.wet.addEventListener('pointercancel', (event) => router.up(this.toInput(event)), { signal });
+		this.wet.addEventListener('pointercancel', (event) => router.up(this.toInput(event), true), { signal });
 
 		// Scribble on iPadOS swallows pen strokes that look like handwriting unless the touch
 		// events are cancelled. Stopping them also keeps Obsidian's swipe gestures out.
@@ -201,6 +207,40 @@ export class InkSurface {
 		this.selected = new Set([item]);
 		this.commit(addStroke(this.scene, item));
 		this.onSelect();
+	}
+
+	/** Adds a line of text to what is in view and selects it. */
+	addText(brush: { tool: TextTool; color: string; size: number }, text: string): void {
+		const { x, y, width, height } = this.visibleArea();
+		const item = fitText(newText(this.scene, brush, { x: x + width / 4, y: y + height / 2 }), text, this.scene);
+		this.selected = new Set([item]);
+		this.commit(addStroke(this.scene, item));
+		this.onSelect();
+	}
+
+	/** The [[link]] in the only selected object. */
+	get selectedLink(): string | null {
+		const [item, ...others] = this.selection;
+		return item && others.length === 0 ? noteLinkIn(textOf(item)) : null;
+	}
+
+	private followLink(point: Point): void {
+		const item = this.topmostAt(toWorld(this.camera, point));
+		const link = item && noteLinkIn(textOf(item));
+		if (link) this.onLink(link);
+	}
+
+	/** The colour of dark paper, on which ink turns light, or null for white paper. */
+	set darkPaper(color: string | null) {
+		if (color === this.darkPaperColor) return;
+		this.darkPaperColor = color;
+		this.container.classList.toggle('is-dark-paper', this.isDark);
+		this.dryDirty = true;
+		this.schedule();
+	}
+
+	private get isDark(): boolean {
+		return this.darkPaperColor !== null;
 	}
 
 	deleteSelection(): void {
@@ -433,7 +473,7 @@ export class InkSurface {
 		style.height = `${height}px`;
 		style.padding = `${padding}px`;
 		style.font = `${item.size}px/${LINE_HEIGHT} ${FONT}`;
-		style.color = textColor(item);
+		style.color = this.textColor(item);
 		style.backgroundColor = item.tool === 'note' ? item.color : 'transparent';
 	}
 
@@ -611,13 +651,13 @@ export class InkSurface {
 		if (!ctx) return;
 		const view = this.visibleArea();
 		const paper = this.scene.mode === 'page' ? sceneArea(this.scene) : view;
-		ctx.fillStyle = PAPER;
+		ctx.fillStyle = this.darkPaperColor ?? PAPER;
 		ctx.fillRect(paper.x, paper.y, paper.width, paper.height);
 
 		let spacing = LINE_SPACING;
 		while (spacing * this.camera.scale < MIN_RULE_GAP) spacing *= 2;
 		const dotted = this.scene.background === 'dots';
-		ctx.strokeStyle = RULE_COLOR;
+		ctx.strokeStyle = this.isDark ? DARK_RULE_COLOR : RULE_COLOR;
 		ctx.lineWidth = dotted ? 2 : 1;
 		ctx.lineCap = dotted ? 'round' : 'butt';
 		ctx.setLineDash(dotted ? [0, spacing] : []);
@@ -651,7 +691,7 @@ export class InkSurface {
 			if (shape) this.paint(ctx, shape);
 			return;
 		}
-		ctx.fillStyle = color;
+		ctx.fillStyle = shownColor(kindOf(tool), color, this.isDark);
 		ctx.globalAlpha = tool === 'highlighter' ? HIGHLIGHTER_OPACITY : 1;
 		ctx.fill(new Path2D(strokePath(tool, [...this.samples, ...this.predicted], size)));
 	}
@@ -659,11 +699,12 @@ export class InkSurface {
 	private renderLoop(ctx: CanvasRenderingContext2D): void {
 		const { scale } = this.camera;
 		const path = new Path2D(this.loop.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(''));
-		ctx.fillStyle = LOOP_COLOR;
+		const color = shownColor('pen', LOOP_COLOR, this.isDark);
+		ctx.fillStyle = color;
 		ctx.globalAlpha = 0.06;
 		ctx.fill(path);
 		ctx.globalAlpha = 1;
-		ctx.strokeStyle = LOOP_COLOR;
+		ctx.strokeStyle = color;
 		ctx.lineWidth = 1.5 / scale;
 		ctx.setLineDash([6 / scale, 4 / scale]);
 		ctx.stroke(path);
@@ -695,25 +736,30 @@ export class InkSurface {
 	private paint(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
 		ctx.globalAlpha = stroke.tool === 'highlighter' ? HIGHLIGHTER_OPACITY : 1;
 		if (isText(stroke.tool)) {
-			paintText(ctx, stroke);
+			paintText(ctx, stroke, this.textColor(stroke));
 			return;
 		}
 		if (stroke.source) {
 			this.paintImage(ctx, boxOf(stroke), stroke.source);
 			return;
 		}
+		const color = shownColor(kindOf(stroke.tool), stroke.color, this.isDark);
 		if (this.camera.scale >= FAR_SCALE && !isShape(stroke.tool)) {
-			ctx.fillStyle = stroke.color;
+			ctx.fillStyle = color;
 			ctx.fill(this.outline(stroke));
 			return;
 		}
 		const { path, width } = this.line(stroke);
-		ctx.strokeStyle = stroke.color;
+		ctx.strokeStyle = color;
 		ctx.lineWidth = width;
 		ctx.lineCap = 'round';
 		ctx.lineJoin = 'round';
 		ctx.setLineDash([]);
 		ctx.stroke(path);
+	}
+
+	private textColor(item: Stroke): string {
+		return shownColor(kindOf(item.tool), textColor(item), this.isDark);
 	}
 
 	private paintImage(ctx: CanvasRenderingContext2D, { x, y, width, height }: Rect, source: string): void {
@@ -775,13 +821,13 @@ function expand({ x, y, width, height }: Rect, by: number): Rect {
 	return { x: x - by, y: y - by, width: width + by * 2, height: height + by * 2 };
 }
 
-function paintText(ctx: CanvasRenderingContext2D, item: Stroke): void {
+function paintText(ctx: CanvasRenderingContext2D, item: Stroke, color: string): void {
 	if (item.tool === 'note') {
 		const { x, y, width, height } = boxOf(item);
 		ctx.fillStyle = item.color;
 		ctx.fillRect(x, y, width, height);
 	}
-	ctx.fillStyle = textColor(item);
+	ctx.fillStyle = color;
 	ctx.font = `${item.size}px ${FONT}`;
 	for (const { text, x, y } of textLines(item)) ctx.fillText(text, x, y);
 }

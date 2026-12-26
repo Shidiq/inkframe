@@ -7,6 +7,7 @@ const SCHEMA_VERSIONS = { page: 1, infinite: 2 };
 const SHAPES_VERSION = 3;
 const TEXT_VERSION = 4;
 const IMAGE_VERSION = 5;
+const TRANSPARENT_VERSION = 6;
 /** Goes into the SVG text as it is. */
 const SOURCE = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/;
 export const LINE_SPACING = 32;
@@ -35,6 +36,8 @@ export interface Stroke {
 
 interface SceneContent {
 	readonly background: Background;
+	/** Without paper, and with light ink where the theme is dark. */
+	readonly transparent?: true;
 	readonly strokes: readonly Stroke[];
 }
 
@@ -109,8 +112,8 @@ export function lineBounds(strokes: readonly Stroke[]): Bounds {
 }
 
 export function toInfinite(scene: PageScene): InfiniteScene {
-	const { background, strokes } = scene;
-	return { mode: 'infinite', background, strokes, frame: sceneArea(scene) };
+	const { background, transparent, strokes } = scene;
+	return { mode: 'infinite', background, transparent, strokes, frame: sceneArea(scene) };
 }
 
 /** Whether the ink fits a page at its present size. */
@@ -120,8 +123,8 @@ export function fitsPage({ strokes }: InfiniteScene): boolean {
 }
 
 /** Moves the ink onto a page if it lies outside, and shrinks it if it is too wide. */
-export function toPage({ background, strokes }: InfiniteScene): PageScene {
-	const page = { ...newScene(), background };
+export function toPage({ background, transparent, strokes }: InfiniteScene): PageScene {
+	const page = { ...newScene(), background, transparent };
 	if (strokes.length === 0) return page;
 	const ink = lineBounds(strokes);
 	const scale = Math.min(1, PAGE_WIDTH / (ink.maxX - ink.minX));
@@ -156,23 +159,23 @@ export function serializeScene(scene: Scene): string {
 		return { t: tool, c: color, s: size, p, l: lines, i: source && sources.get(source) };
 	});
 	const has = (test: (tool: Stroke['tool']) => boolean) => scene.strokes.some(({ tool }) => test(tool));
-	const schemaVersion = has((tool) => tool === 'image') ? IMAGE_VERSION : has(isText) ? TEXT_VERSION : has(isShape) ? SHAPES_VERSION : SCHEMA_VERSIONS[scene.mode];
+	const schemaVersion = scene.transparent ? TRANSPARENT_VERSION : has((tool) => tool === 'image') ? IMAGE_VERSION : has(isText) ? TEXT_VERSION : has(isShape) ? SHAPES_VERSION : SCHEMA_VERSIONS[scene.mode];
 	return JSON.stringify({ schemaVersion, ...scene, strokes });
 }
 
 export function parseScene(data: unknown, sources: readonly string[] = []): LoadResult<Scene> {
 	const corrupt = { ok: false, reason: 'corrupt' } as const;
 	if (!isRecord(data) || typeof data.schemaVersion !== 'number') return corrupt;
-	if (data.schemaVersion > IMAGE_VERSION) return { ok: false, reason: 'newer' };
+	if (data.schemaVersion > TRANSPARENT_VERSION) return { ok: false, reason: 'newer' };
 
-	const { mode, width, height, frame, background, strokes } = data;
+	const { mode, width, height, frame, background, transparent, strokes } = data;
 	const known = BACKGROUNDS.find((name) => name === background);
 	if (!known || !Array.isArray(strokes)) return corrupt;
 
 	const parsed = strokes.map((stroke) => parseStroke(stroke, sources));
 	const valid = parsed.filter((stroke) => stroke !== null);
 	if (valid.length !== parsed.length) return corrupt;
-	const content = { background: known, strokes: valid };
+	const content = { background: known, strokes: valid, ...(transparent === true && { transparent: true as const }) };
 	if (mode === 'page' && isPositive(width) && isPositive(height)) return { ok: true, scene: { mode, width, height, ...content } };
 	if (mode === 'infinite' && (frame === null || isRect(frame))) return { ok: true, scene: { mode, frame, ...content } };
 	return corrupt;
