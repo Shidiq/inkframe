@@ -3,7 +3,7 @@ import { type Pasted, imageIn, readClipboardImage } from './core/clipboard';
 import { INK_SUFFIX, conflictPath, isInkPath } from './core/embed-link';
 import { History } from './core/history';
 import { readPicture } from './core/image';
-import { decodeInkSvg, encodeInkSvg } from './core/ink-svg';
+import { decodeInkSvg, encodeInkSvg, prepareInkSvg } from './core/ink-svg';
 import { InkSurface } from './core/ink-surface';
 import { SaveSession } from './core/save-session';
 import { type LoadResult, PAGE_WIDTH, type Scene, fitsPage, inkArea, newScene, sceneArea, toInfinite, toPage } from './core/scene';
@@ -59,13 +59,18 @@ export class InkView extends FileView {
 			if (file === this.file) void this.session?.externalChange();
 		}));
 		this.registerEvent(this.app.workspace.on('css-change', () => this.refreshControls()));
-		this.registerDomEvent(this.containerEl.ownerDocument, 'paste', (event) => this.onPaste(event));
-		// iPadOS can end a background app without any further event.
-		this.registerDomEvent(this.containerEl.ownerDocument, 'visibilitychange', () => {
-			if (!this.containerEl.ownerDocument.hidden) return;
-			this.surface?.finishText();
-			void this.session?.save();
-		});
+		const documents = new Set<Document>();
+		const listen = (doc: Document) => {
+			if (documents.has(doc)) return;
+			documents.add(doc);
+			this.registerDomEvent(doc, 'paste', (event) => this.onPaste(event));
+			// iPadOS can end a background app without any further event.
+			this.registerDomEvent(doc, 'visibilitychange', () => {
+				if (doc.hidden) void this.saveNow();
+			});
+		};
+		listen(this.containerEl.ownerDocument);
+		this.register(this.containerEl.onWindowMigrated((win) => listen(win.document)));
 		this.registerEvent(this.app.workspace.on('quit', (tasks) => {
 			this.surface?.finishText();
 			if (this.session) tasks.addPromise(this.session.save());
@@ -83,8 +88,9 @@ export class InkView extends FileView {
 		// Input stops first, so nothing can be drawn after the final save.
 		this.closeEditor();
 		this.autosave.cancel();
-		await this.session?.save();
+		const { session } = this;
 		this.session = null;
+		await session?.save();
 		await super.onUnloadFile(file);
 	}
 
@@ -154,13 +160,15 @@ export class InkView extends FileView {
 	}
 
 	private reload(file: TFile, result: LoadResult<Scene>): void {
+		if (result.ok) this.history = new History(result.scene);
+		// While the drawing is being closed, nothing may open it again.
+		if (!this.session) return;
 		if (!result.ok) {
 			this.closeEditor();
 			this.contentEl.createDiv({ cls: 'inkframe-notice', text: STRINGS.readOnly[result.reason] });
 			this.contentEl.createEl('img', { cls: 'inkframe-image', attr: { src: this.app.vault.getResourcePath(file), alt: file.name } });
 			return;
 		}
-		this.history = new History(result.scene);
 		if (this.surface) {
 			this.surface.show(result.scene);
 			this.refreshControls();
@@ -226,6 +234,7 @@ export class InkView extends FileView {
 		});
 		this.refreshControls();
 		this.plugin.showScribbleTip();
+		void prepareInkSvg(scene);
 	}
 
 	private chooseImage(): void {

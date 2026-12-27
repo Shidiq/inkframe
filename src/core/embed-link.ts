@@ -6,7 +6,7 @@ export function isInkPath(path: string): boolean {
 
 /** The drawing embedded at a cursor position, or else the first one on that line. */
 export function embedLinkAt(line: string, ch: number): string | null {
-	const pattern = /!\[\[([^\]|#]+)[^\]]*\]\]|!\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))[^)]*\)/g;
+	const pattern = /!\[\[([^\]|#]+)[^\]]*\]\]|!\[[^\]]*\]\((?:<([^>]+)>|((?:[^()\s]|\([^()\s]*\))+))[^)]*\)/g;
 	let first: string | null = null;
 	for (const match of line.matchAll(pattern)) {
 		const link = match[1] ?? decode(match[2] ?? match[3] ?? '');

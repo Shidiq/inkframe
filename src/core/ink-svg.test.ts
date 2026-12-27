@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { decodeInkSvg, encodeInkSvg } from './ink-svg';
+import { decodeInkSvg, encodeInkSvg, prepareInkSvg } from './ink-svg';
 import { type PageScene, type Stroke, newInfiniteScene, newScene } from './scene';
 import { appendSample, type Sample } from './stroke';
 
@@ -92,4 +92,12 @@ describe('unreadable files', () => {
 		const damaged = text.replace(/(<metadata id="inkframe">.{200}).*?(<\/metadata>)/, '$1$2');
 		expect(await decodeInkSvg(damaged)).toEqual({ ok: false, reason: 'corrupt' });
 	});
+});
+
+it('writes the same file after preparing for the first save', async () => {
+	const samples: Sample[] = [{ x: 10, y: 10, pressure: 0.4 }, { x: 30, y: 25, pressure: 0.6 }, { x: 60, y: 12, pressure: 0.5 }];
+	const scene = (): PageScene => ({ ...newScene(), strokes: (['pen', 'highlighter', 'line'] as const).map((tool) => ({ tool, color: '#000000', size: 3, samples: tool === 'line' ? samples.slice(0, 2) : samples })) });
+	const prepared = scene();
+	await prepareInkSvg(prepared);
+	expect(await encodeInkSvg(prepared)).toBe(await encodeInkSvg(scene()));
 });

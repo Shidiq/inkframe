@@ -87,14 +87,19 @@ export function registerEmbedRefresh(plugin: Plugin, isBeingEdited: (file: TFile
 	const add = (image: HTMLImageElement) => {
 		if (!isDrawing(image)) return;
 		images.add(image);
+		// An image first shown after its file changed can still come from the browser's cache.
+		for (const file of changed) images.update(currentUrl(file), (known) => known === image);
 		setTheme(image, themeOf(image.ownerDocument));
 	};
+	const onLoad = (event: Event) => {
+		const image = event.target as HTMLImageElement;
+		if (image.tagName === 'IMG') add(image);
+	};
+	// Reading view loads images before it puts them in the page, where the document cannot see it.
+	plugin.registerMarkdownPostProcessor((section) => section.addEventListener('load', onLoad, { capture: true }));
 	eachDocument(plugin, (doc) => {
 		// Load events do not bubble, but they can be captured.
-		plugin.registerDomEvent(doc, 'load', (event) => {
-			const image = event.target as HTMLImageElement;
-			if (image.tagName === 'IMG') add(image);
-		}, { capture: true });
+		plugin.registerDomEvent(doc, 'load', onLoad, { capture: true });
 		for (const image of Array.from(doc.images)) add(image);
 	});
 }

@@ -45,7 +45,7 @@ export async function readPicture(blob: Blob, doc: Document): Promise<Picture> {
 		const ctx = canvas.getContext('2d', { willReadFrequently: true });
 		if (!ctx) throw new Error('No canvas');
 		ctx.drawImage(image, 0, 0, size.width, size.height);
-		const transparent = ctx.getImageData(0, 0, size.width, size.height).data.some((value, i) => i % 4 === 3 && value < 255);
+		const transparent = hasTransparency(ctx.getImageData(0, 0, size.width, size.height).data);
 		const png = canvas.toDataURL('image/png');
 		ctx.globalCompositeOperation = 'destination-over';
 		ctx.fillStyle = '#ffffff';
@@ -56,6 +56,12 @@ export async function readPicture(blob: Blob, doc: Document): Promise<Picture> {
 	} finally {
 		URL.revokeObjectURL(url);
 	}
+}
+
+/** A plain loop, because calling a function for each of ten million bytes takes far longer. */
+function hasTransparency(pixels: Uint8ClampedArray): boolean {
+	for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) return true;
+	return false;
 }
 
 /** The image in the middle of what is in view. */

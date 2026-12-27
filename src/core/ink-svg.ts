@@ -2,7 +2,7 @@ import { DARK_RULE_COLOR, shownColor } from './dark';
 import type { Rect } from './geometry';
 import { type Background, type LoadResult, type Scene, type Stroke, LINE_SPACING, boundsOf, parseScene, sceneArea, serializeScene, sourcesOf } from './scene';
 import { LAYERS, isShape, isText, kindOf, shapePath } from './shape';
-import { PATH_UNIT, compactPath, intersects, toBounds } from './stroke';
+import { PATH_UNIT, type StrokeTool, compactPath, intersects, toBounds } from './stroke';
 import { FONT, boxOf, textColor, textLines } from './text';
 
 export const PAPER = '#ffffff';
@@ -11,6 +11,7 @@ export const HIGHLIGHTER_OPACITY = 0.4;
 
 const METADATA_ID = 'inkframe';
 const IMAGE_ID = 'inkframe-image-';
+const SLICE_MS = 4;
 
 /** Strokes never change, so each outline is computed once instead of on every autosave. */
 const paths = new WeakMap<Stroke, string>();
@@ -76,19 +77,31 @@ export async function decodeInkSvg(text: string): Promise<LoadResult<Scene>> {
 }
 
 function strokeElement(stroke: Stroke, sources: readonly string[]): string {
-	const { tool, color, size, samples } = stroke;
+	const { tool, color, size } = stroke;
 	if (isShape(tool)) {
 		const width = Math.round(size / PATH_UNIT);
 		return `<path fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" d="${shapePath(stroke, PATH_UNIT)}"/>`;
 	}
 	if (tool === 'image') return imageElement(stroke, sources);
 	if (isText(tool)) return textElement(stroke);
+	return `<path fill="${color}" d="${inkPath(tool, stroke)}"/>`;
+}
+
+function inkPath(tool: StrokeTool, stroke: Stroke): string {
 	let path = paths.get(stroke);
-	if (path === undefined) {
-		path = compactPath(tool, samples, size);
-		paths.set(stroke, path);
+	if (path === undefined) paths.set(stroke, path = compactPath(tool, stroke.samples, stroke.size));
+	return path;
+}
+
+/** Computes the outlines ahead of the first save, in slices too short to hold up the pen. */
+export async function prepareInkSvg({ strokes }: Scene): Promise<void> {
+	let start = performance.now();
+	for (const stroke of strokes) {
+		if (stroke.tool === 'pen' || stroke.tool === 'highlighter') inkPath(stroke.tool, stroke);
+		if (performance.now() - start < SLICE_MS) continue;
+		await new Promise((resolve) => window.setTimeout(resolve));
+		start = performance.now();
 	}
-	return `<path fill="${color}" d="${path}"/>`;
 }
 
 function imageElement(stroke: Stroke, sources: readonly string[]): string {

@@ -35,7 +35,8 @@ function isInside(point: Point, loop: readonly Point[]): boolean {
 /** The topmost stroke under a tap. */
 export function strokeAt(strokes: readonly Stroke[], point: Point, radius: number): Stroke | null {
 	const layer = ({ tool }: Stroke) => LAYERS.findIndex((kinds) => kinds.includes(kindOf(tool)));
-	const hits = strokes.filter((stroke) => hitsStroke(stroke, point, point, radius));
+	const area = strokeBounds([point], radius);
+	const hits = strokes.filter((stroke) => intersects(boundsOf(stroke), area) && hitsStroke(stroke, point, point, radius));
 	return hits.reduce<Stroke | null>((top, stroke) => (top && layer(top) > layer(stroke) ? top : stroke), null);
 }
 

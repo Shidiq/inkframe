@@ -2,7 +2,7 @@ import { type Camera, MIN_SCALE, fitArea, pan, toWorld, zoomAt } from './camera'
 import { DARK_RULE_COLOR, shownColor } from './dark';
 import { hitsStroke } from './eraser';
 import { type Grip, dragFrame, gripAt } from './frame';
-import type { Point, Rect, Size } from './geometry';
+import { type Point, type Rect, type Size, simplify } from './geometry';
 import { HIGHLIGHTER_OPACITY, PAPER, RULE_COLOR, backgroundPath } from './ink-svg';
 import { type Picture, placeImage } from './image';
 import { InputRouter, type PointerInput } from './input-router';
@@ -89,6 +89,8 @@ export class InkSurface {
 	private outlines = new WeakMap<Stroke, Path2D>();
 	private lines = new WeakMap<Stroke, { path: Path2D; width: number }>();
 	private images = new Map<string, HTMLImageElement>();
+	/** Off from a change of tool until the pen lifts. */
+	private follows = false;
 	private samples: Sample[] = [];
 	private predicted: Sample[] = [];
 	private recent: PointerEvent[] = [];
@@ -111,8 +113,13 @@ export class InkSurface {
 			minScale: () => this.minScale(),
 			getCamera: () => this.camera,
 			setCamera: (camera) => this.setCamera(camera),
-			beginStroke: (event) => this.draw(event.source),
-			extendStroke: (event) => this.draw(event.source),
+			beginStroke: (event) => {
+				this.follows = true;
+				this.draw(event.source);
+			},
+			extendStroke: (event) => {
+				if (this.follows) this.draw(event.source);
+			},
 			endStroke: () => this.finish(),
 			tap: (point) => this.followLink(point),
 		});
@@ -162,6 +169,12 @@ export class InkSurface {
 		const previous = this.scene;
 		if (scene === previous) return;
 		this.scene = scene;
+		const original = this.textEdit?.original;
+		if (this.textEdit && original && !scene.strokes.includes(original)) {
+			// A file that is loaded again has the same text as a new object.
+			const text = JSON.stringify(original);
+			this.textEdit.original = scene.strokes.find((stroke) => stroke.tool === original.tool && JSON.stringify(stroke) === text) ?? null;
+		}
 		if (this.selected.size > 0) {
 			const present = new Set(scene.strokes);
 			this.select([...this.selected].filter((stroke) => present.has(stroke)));
@@ -183,7 +196,12 @@ export class InkSurface {
 	}
 
 	set brush(brush: Brush) {
-		if (brush.tool !== this.activeBrush.tool) this.finishText();
+		if (brush.tool !== this.activeBrush.tool) {
+			// The pen can still be down, and its ink belongs to the old tool.
+			this.finish();
+			this.follows = false;
+			this.finishText();
+		}
 		this.activeBrush = brush;
 		if (brush.tool !== 'lasso') this.select([]);
 	}
@@ -389,8 +407,11 @@ export class InkSurface {
 			const from = sceneArea(this.scene);
 			this.frameDrag = { grip: gripAt(from, point, GRIP_REACH / this.camera.scale), start: point, from, to: from };
 		}
-		const { grip, start, from } = this.frameDrag;
-		if (grip) this.frameDrag.to = dragFrame(from, grip, point.x - start.x, point.y - start.y);
+		const { grip, start, from, to } = this.frameDrag;
+		const [dx, dy] = [point.x - start.x, point.y - start.y];
+		// A tap must not fix a frame that follows the ink.
+		if (!grip || (to === from && Math.hypot(dx, dy) * this.camera.scale < TAP_SLOP)) return;
+		this.frameDrag.to = dragFrame(from, grip, dx, dy);
 	}
 
 	/** Starting on the selection drags it; starting anywhere else draws a new loop. */
@@ -505,7 +526,7 @@ export class InkSurface {
 		this.onSelect();
 	}
 
-	private finishLoop(loop: readonly Point[]): void {
+	private finishLoop(loop: Point[]): void {
 		const [first] = loop;
 		if (!first) return;
 		const slop = TAP_SLOP / this.camera.scale;
@@ -513,7 +534,8 @@ export class InkSurface {
 			const stroke = this.topmostAt(first);
 			this.select(stroke ? [stroke] : []);
 		} else {
-			this.select(strokesInside(this.scene.strokes, loop));
+			// To the nearest pixel, because every point of the ink is compared with every side.
+			this.select(strokesInside(this.scene.strokes, simplify(loop, 1 / this.camera.scale)));
 		}
 	}
 
@@ -532,7 +554,7 @@ export class InkSurface {
 		this.eraserAt = point;
 	}
 
-	/** Ends whichever gesture is active, even if the tool was switched while the pen was down. */
+	/** Ends whichever gesture is active. */
 	private finish(): void {
 		const { samples, brush, frameDrag, selectionDrag, loop } = this;
 		this.samples = [];
