@@ -3,6 +3,7 @@ import { type BrushChoice, PALETTES } from './brushes';
 import { shownColor } from './core/dark';
 import { BACKGROUNDS, type Background } from './core/scene';
 import { type Kind, SHAPE_TOOLS, type ShapeTool, TEXT_TOOLS, type TextTool } from './core/shape';
+import { EXPORTS, type ExportFormat } from './export';
 import { STRINGS } from './strings';
 
 const OBJECT_TOOLS = [...SHAPE_TOOLS, ...TEXT_TOOLS];
@@ -32,7 +33,7 @@ export interface ToolbarHost {
 	undo(): void;
 	redo(): void;
 	moveToolbar(): void;
-	exportPng(): void;
+	exportDrawing(format: ExportFormat): void;
 	isInfinite(): boolean;
 	isFraming(): boolean;
 	toggleFraming(): void;
@@ -194,10 +195,12 @@ export class Toolbar {
 			.setTitle(STRINGS.moveToolbar)
 			.setIcon('move')
 			.onClick(() => this.host.moveToolbar()));
-		menu.addItem((item) => item
-			.setTitle(STRINGS.exportPng)
-			.setIcon('image-down')
-			.onClick(() => this.host.exportPng()));
+		for (const [format, { title, icon }] of EXPORTS) {
+			menu.addItem((item) => item
+				.setTitle(title)
+				.setIcon(icon)
+				.onClick(() => this.host.exportDrawing(format)));
+		}
 		menu.showAtMouseEvent(event);
 	}
 

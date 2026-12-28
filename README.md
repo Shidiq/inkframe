@@ -1,6 +1,6 @@
 # InkFrame
 
-Plugin kanvas stylus untuk Obsidian. Tulisan tangan disimpan sebagai `nama.ink.svg`: gambar SVG biasa yang tetap tampil tanpa plugin, dan bisa diedit lagi dengan plugin. Status: **Fase 4** (latar transparan, ekspor PNG, dan tautan catatan; mengedit langsung di dalam catatan belum ada). Spesifikasi lengkap ada di [SPEC-inkframe.md](SPEC-inkframe.md).
+Plugin kanvas stylus untuk Obsidian. Tulisan tangan disimpan sebagai `nama.ink.svg`: gambar SVG biasa yang tetap tampil tanpa plugin, dan bisa diedit lagi dengan plugin. Status: **Fase 4** (latar transparan, ekspor PNG dan PDF, dan tautan catatan; mengedit langsung di dalam catatan belum ada). Spesifikasi lengkap ada di [SPEC-inkframe.md](SPEC-inkframe.md).
 
 ![Editor InkFrame dengan toolbar di kiri: tulisan tangan, stabilo, bentuk, dan catatan tempel](docs/editor.png)
 
@@ -30,7 +30,8 @@ InkFrame memerlukan Obsidian 1.13 ke atas. BRAT memasang versi terbaru dari hala
 - **Gambar:** ketuk tombol Objek, lalu pilih Gambar dari vault atau Tempel gambar. Di Mac, Cmd+V juga bisa. Untuk sebagian gambar dari Safari di iPad, yang tersalin hanya alamatnya; plugin lalu mengunduh gambar itu dari situsnya. Gambar disalin ke dalam file InkFrame dengan sisi terpanjang maksimal 1600 piksel, jadi file aslinya boleh dipindah atau dihapus. Tinta dan stabilo selalu tampil di atasnya. Seperti teks, gambar dihapus lewat laso.
 - **Tautan catatan:** ketuk tombol Objek, pilih Tautan catatan, lalu pilih catatannya. Hasilnya teks `[[nama catatan]]`; mengetiknya sendiri dengan alat Teks atau Catatan tempel juga bisa. Ketuk tautan dengan jari untuk membukanya, atau pilih dengan laso lalu tekan "Buka catatan". Tautan ini hanya berfungsi di editor, tidak muncul di backlink dan graph, dan tidak ikut berubah saat catatannya diganti nama.
 - **Latar transparan:** ada di tombol titik tiga pada toolbar. Kertasnya hilang, dan di tema gelap tinta, bentuk, dan teks menjadi terang. Stabilo, catatan tempel, dan gambar tidak berubah. Jika plugin dimatikan, di iPad warnanya mengikuti tema sistem, bukan tema Obsidian.
-- **Ekspor PNG:** ada di tombol titik tiga yang sama dan di menu file. PNG berisi halaman atau frame di atas kertas putih, dan disimpan di luar vault: di Mac lewat dialog simpan, di iPad lewat menu Bagikan (Simpan ke File, Simpan Gambar, AirDrop). Di Android, PNG masih disimpan di sebelah file gambarnya.
+- **Ekspor PNG dan PDF:** ada di tombol titik tiga yang sama dan di menu file. Hasilnya berisi halaman atau frame di atas kertas putih, dan disimpan di luar vault: di Mac lewat dialog simpan, di iPad lewat menu Bagikan (Simpan ke File, Simpan Gambar untuk PNG, AirDrop). Di Android, hasilnya masih disimpan di sebelah file gambarnya.
+- **Isi PDF:** tinta berupa vektor, jadi tetap tajam saat diperbesar atau dicetak, dan teks ketik bisa dicari. Teks dengan karakter di luar huruf Latin, misalnya emoji atau huruf Yunani, menjadi gambar. Halaman yang lebih panjang dari A4 dibagi ke beberapa lembar A4, sebisa mungkin di celah antar tulisan. Halaman pendek dan kanvas tak terbatas menjadi satu lembar seukuran gambarnya.
 - **Versi lama:** isi berikut hanya bisa diedit dengan versi ini ke atas: bentuk 0.4, teks dan catatan tempel 0.5, gambar 0.6, latar transparan 0.7.
 - **Laso:** lingkari coretan, atau ketuk satu coretan. Tarik pilihannya untuk memindahkan, tarik sudutnya untuk mengubah ukuran, ketuk warna atau tebal untuk menggantinya. Duplikat dan Hapus ada di kiri atas.
 - **Lebar halaman:** menu tiga titik di kanan atas editor.

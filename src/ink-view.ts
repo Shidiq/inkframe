@@ -205,8 +205,8 @@ export class InkView extends FileView {
 			undo: () => this.step('undo'),
 			redo: () => this.step('redo'),
 			moveToolbar: () => this.plugin.moveToolbar(),
-			exportPng: () => {
-				if (this.file) void this.plugin.exportPng(this.file);
+			exportDrawing: (format) => {
+				if (this.file) void this.plugin.exportDrawing(this.file, format);
 			},
 			isInfinite: () => this.history.present.mode === 'infinite',
 			isFraming: () => surface.framing,

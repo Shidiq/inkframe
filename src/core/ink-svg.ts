@@ -87,7 +87,7 @@ function strokeElement(stroke: Stroke, sources: readonly string[]): string {
 	return `<path fill="${color}" d="${inkPath(tool, stroke)}"/>`;
 }
 
-function inkPath(tool: StrokeTool, stroke: Stroke): string {
+export function inkPath(tool: StrokeTool, stroke: Stroke): string {
 	let path = paths.get(stroke);
 	if (path === undefined) paths.set(stroke, path = compactPath(tool, stroke.samples, stroke.size));
 	return path;
@@ -134,7 +134,7 @@ async function decompress(base64: string): Promise<string> {
 	return new TextDecoder().decode(await transform(bytes, new DecompressionStream('deflate-raw')));
 }
 
-async function transform(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+export async function transform(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
 	const writer = stream.writable.getWriter();
 	// Damaged input rejects here as well as in the reader, which is the one that reports it.
 	writer.write(bytes).catch(() => {});

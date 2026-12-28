@@ -3,7 +3,7 @@ import { BrushChoice } from './brushes';
 import { insertFromRibbon, registerCommands } from './commands';
 import { isInkPath } from './core/embed-link';
 import { registerEmbedGestures, registerEmbedRefresh } from './embeds';
-import { exportPng } from './export-png';
+import { EXPORTS, type ExportFormat, exportDrawing } from './export';
 import { INK_VIEW_TYPE, InkView } from './ink-view';
 import { DEFAULT_SETTINGS, InkFrameSettingTab, type Settings } from './settings';
 import { STRINGS } from './strings';
@@ -29,10 +29,12 @@ export default class InkFramePlugin extends Plugin {
 				.setTitle(STRINGS.editDrawing)
 				.setIcon('pencil')
 				.onClick(() => void this.openDrawing(file)));
-			menu.addItem((item) => item
-				.setTitle(STRINGS.exportPng)
-				.setIcon('image-down')
-				.onClick(() => void this.exportPng(file)));
+			for (const [format, { title, icon }] of EXPORTS) {
+				menu.addItem((item) => item
+					.setTitle(title)
+					.setIcon(icon)
+					.onClick(() => void this.exportDrawing(file, format)));
+			}
 		}));
 	}
 
@@ -44,11 +46,11 @@ export default class InkFramePlugin extends Plugin {
 		await workspace.revealLeaf(leaf);
 	}
 
-	async exportPng(file: TFile): Promise<void> {
+	async exportDrawing(file: TFile, format: ExportFormat): Promise<void> {
 		try {
 			const view = this.findEditor(file)?.view;
 			if (view instanceof InkView) await view.saveNow();
-			await exportPng(this.app, file, this.app.workspace.containerEl.ownerDocument);
+			await exportDrawing(this.app, file, format, this.app.workspace.containerEl.ownerDocument);
 		} catch (error) {
 			console.error('InkFrame', error);
 			new Notice(STRINGS.exportFailed);
