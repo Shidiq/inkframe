@@ -56,6 +56,7 @@ export const STRINGS = {
 	editDrawing: 'Edit gambar',
 	exportPng: 'Ekspor PNG',
 	exported: (path: string) => `PNG disimpan sebagai "${path}".`,
+	tapToShare: 'PNG siap. Ketuk di sini untuk menyimpan atau membagikannya.',
 	exportFailed: 'Gambar ini gagal diekspor ke PNG.',
 	drawingName: 'Gambar',
 	chooseDrawing: 'Pilih gambar yang akan disisipkan',

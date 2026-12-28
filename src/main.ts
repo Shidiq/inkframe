@@ -48,8 +48,7 @@ export default class InkFramePlugin extends Plugin {
 		try {
 			const view = this.findEditor(file)?.view;
 			if (view instanceof InkView) await view.saveNow();
-			const png = await exportPng(this.app, file, this.app.workspace.containerEl.ownerDocument);
-			new Notice(STRINGS.exported(png.path));
+			await exportPng(this.app, file, this.app.workspace.containerEl.ownerDocument);
 		} catch (error) {
 			console.error('InkFrame', error);
 			new Notice(STRINGS.exportFailed);

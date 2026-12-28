@@ -1,6 +1,6 @@
 {
 	"name": "inkframe",
-	"version": "0.7.1",
+	"version": "0.7.2",
 	"private": true,
 	"description": "Kanvas stylus untuk Obsidian, disimpan sebagai SVG yang bisa diedit.",
 	"license": "MIT",
